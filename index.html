@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>三人排序 · 逐个揭晓</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Helvetica, Arial, sans-serif;
+      background: #f5f5f5;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+      padding: 16px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 375px;
+      background: #ffffff;
+      border-radius: 32px;
+      box-shadow: 0 20px 35px rgba(0, 0, 0, 0.08), 0 5px 12px rgba(0, 0, 0, 0.05);
+      padding: 28px 20px 32px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .title-section {
+      text-align: center;
+      margin-bottom: 8px;
+    }
+
+    .main-title {
+      font-size: 28px;
+      font-weight: 700;
+      color: #1a1a1a;
+      letter-spacing: 2px;
+      margin-bottom: 6px;
+    }
+
+    .sub-title {
+      font-size: 15px;
+      color: #8e8e93;
+      font-weight: 400;
+      padding-bottom: 12px;
+      width: 100%;
+    }
+
+    /* 剩余人头像展示 */
+    .remaining-names {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      margin: 12px 0 20px;
+      flex-wrap: wrap;
+    }
+
+    .name-tag {
+      background: #f2f2f7;
+      border-radius: 40px;
+      padding: 10px 18px;
+      font-size: 18px;
+      font-weight: 600;
+      color: #3a3a3c;
+      border: 1.5px solid #e5e5ea;
+      transition: all 0.3s;
+      letter-spacing: 1px;
+    }
+
+    .name-tag.used {
+      background: #e8e8ed;
+      color: #b0b0b8;
+      text-decoration: line-through;
+      border-color: #ddd;
+    }
+
+    /* 结果展示区 */
+    .result-panel {
+      width: 100%;
+      background: #fafafc;
+      border-radius: 28px;
+      padding: 16px 14px;
+      margin: 8px 0 16px;
+      border: 1px solid #f0f0f5;
+      min-height: 160px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .rank-item {
+      display: flex;
+      align-items: center;
+      background: white;
+      border-radius: 20px;
+      padding: 14px 18px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+      border: 1px solid #f1f1f4;
+      animation: fadeInUp 0.35s ease-out;
+    }
+
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .rank-number {
+      font-size: 26px;
+      font-weight: 700;
+      background: #f2f2f7;
+      width: 46px;
+      height: 46px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 18px;
+      color: #3a3a3c;
+      margin-right: 14px;
+      flex-shrink: 0;
+    }
+
+    .rank-name {
+      font-size: 24px;
+      font-weight: 600;
+      color: #1d1d1f;
+      flex: 1;
+      text-align: left;
+      letter-spacing: 1px;
+    }
+
+    .medal-icon {
+      font-size: 28px;
+      margin-left: 8px;
+    }
+
+    .rank-item.first .rank-number {
+      background: #ffd60a;
+      color: #1a1a1a;
+      box-shadow: 0 4px 12px rgba(255, 214, 10, 0.5);
+    }
+
+    /* 提示文字 */
+    .hint-text {
+      text-align: center;
+      color: #8e8e93;
+      font-size: 15px;
+      font-weight: 500;
+      padding: 8px 0;
+    }
+
+    .hint-text .remaining-count {
+      color: #007aff;
+      font-weight: 700;
+      font-size: 18px;
+    }
+
+    /* 按钮区 */
+    .button-group {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .action-button {
+      background: linear-gradient(135deg, #0a84ff, #0066e0);
+      border: none;
+      border-radius: 60px;
+      padding: 18px 30px;
+      width: 100%;
+      font-size: 20px;
+      font-weight: 650;
+      color: white;
+      letter-spacing: 2px;
+      box-shadow: 0 10px 20px rgba(0, 122, 255, 0.25);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .action-button:active {
+      transform: scale(0.96);
+      box-shadow: 0 6px 14px rgba(0, 122, 255, 0.35);
+    }
+
+    .action-button:disabled {
+      background: #c8c8ce;
+      box-shadow: none;
+      color: #8e8e93;
+      cursor: not-allowed;
+    }
+
+    .reset-button {
+      background: #ffffff;
+      border: 1.5px solid #d9d9e3;
+      color: #5e5e6e;
+      font-weight: 500;
+      font-size: 16px;
+      padding: 13px 24px;
+      border-radius: 40px;
+      cursor: pointer;
+      letter-spacing: 0.8px;
+      transition: 0.2s;
+    }
+
+    .reset-button:active {
+      background: #f4f4f7;
+      border-color: #b0b0c0;
+    }
+
+    .footer-note {
+      font-size: 12px;
+      color: #b0b0b8;
+      margin-top: 14px;
+      letter-spacing: 0.3px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="title-section">
+      <h1 class="main-title">🎲 逐个揭晓</h1>
+      <div class="sub-title">点击按钮，每次揭晓一位</div>
+    </div>
+
+    <!-- 剩余待揭晓的人名 -->
+    <div class="remaining-names" id="remainingNames">
+      <span class="name-tag" data-name="瑞瑞">🐼 瑞瑞</span>
+      <span class="name-tag" data-name="骏骏">🚗 骏骏</span>
+      <span class="name-tag" data-name="威威">⭐ 威威</span>
+    </div>
+
+    <!-- 结果展示区 -->
+    <div class="result-panel" id="resultPanel">
+      <div class="hint-text" id="hintText">
+        还剩 <span class="remaining-count">3</span> 人未揭晓
+      </div>
+    </div>
+
+    <!-- 按钮 -->
+    <div class="button-group">
+      <button class="action-button" id="revealButton">
+        🎯 揭晓下一位
+      </button>
+      <button class="reset-button" id="resetButton">
+        ↺ 重新开始
+      </button>
+    </div>
+
+    <div class="footer-note">
+      共3人 · 点击3次完成排名
+    </div>
+  </div>
+
+  <script>
+    (function() {
+      const NAMES = ["瑞瑞", "骏骏", "威威"];
+
+      // 状态
+      let shuffledQueue = [];     // 随机排列后的队列（按名次顺序）
+      let revealedCount = 0;     // 已经揭晓了几个
+      let gameStarted = false;   // 是否已经开始（防止重置前重复洗牌）
+
+      // DOM元素
+      const revealBtn = document.getElementById('revealButton');
+      const resetBtn = document.getElementById('resetButton');
+      const resultPanel = document.getElementById('resultPanel');
+      const hintText = document.getElementById('hintText');
+      const remainingNamesDiv = document.getElementById('remainingNames');
+      const nameTags = document.querySelectorAll('.name-tag');
+
+      // 获取奖牌图标
+      function getMedal(rank) {
+        if (rank === 1) return '🥇';
+        if (rank === 2) return '🥈';
+        if (rank === 3) return '🥉';
+        return '';
+      }
+
+      // Fisher-Yates 洗牌
+      function shuffle(arr) {
+        const a = [...arr];
+        for (let i = a.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [a[i], a[j]] = [a[j], a[i]];
+        }
+        return a;
+      }
+
+      // 初始化/重新开始
+      function initGame() {
+        shuffledQueue = shuffle(NAMES);
+        revealedCount = 0;
+        gameStarted = true;
+
+        // 清空结果面板，只保留提示
+        resultPanel.innerHTML = `
+          <div class="hint-text" id="hintText">
+            还剩 <span class="remaining-count">3</span> 人未揭晓
+          </div>
+        `;
+
+        // 重置名字标签样式
+        nameTags.forEach(tag => {
+          tag.classList.remove('used');
+        });
+
+        // 启用按钮，更新文字
+        revealBtn.disabled = false;
+        revealBtn.textContent = '🎯 揭晓第1名';
+        revealBtn.style.opacity = '1';
+      }
+
+      // 更新剩余名字标签
+      function updateRemainingTags() {
+        const remaining = NAMES.length - revealedCount;
+        const revealedNames = shuffledQueue.slice(0, revealedCount);
+
+        nameTags.forEach(tag => {
+          const name = tag.getAttribute('data-name');
+          if (revealedNames.includes(name)) {
+            tag.classList.add('used');
+          } else {
+            tag.classList.remove('used');
+          }
+        });
+      }
+
+      // 揭晓下一位
+      function revealNext() {
+        if (!gameStarted) {
+          initGame();
+        }
+
+        if (revealedCount >= 3) {
+          // 已经全部揭晓
+          revealBtn.disabled = true;
+          revealBtn.textContent = '✅ 已全部揭晓';
+          revealBtn.style.opacity = '0.6';
+          return;
+        }
+
+        // 获取当前要揭晓的人
+        const currentName = shuffledQueue[revealedCount];
+        const currentRank = revealedCount + 1;
+        revealedCount++;
+
+        // 创建新的排名条目
+        const rankDiv = document.createElement('div');
+        rankDiv.className = 'rank-item';
+        if (currentRank === 1) {
+          rankDiv.classList.add('first');
+        }
+
+        rankDiv.innerHTML = `
+          <span class="rank-number">${currentRank}</span>
+          <span class="rank-name">${currentName}</span>
+          <span class="medal-icon">${getMedal(currentRank)}</span>
+        `;
+
+        // 移除旧的提示文字
+        const oldHint = resultPanel.querySelector('.hint-text');
+        if (oldHint) {
+          oldHint.remove();
+        }
+
+        // 添加新揭晓的条目
+        resultPanel.appendChild(rankDiv);
+
+        // 更新剩余名字标签
+        updateRemainingTags();
+
+        // 更新按钮状态和提示
+        const remaining = NAMES.length - revealedCount;
+
+        if (remaining > 0) {
+          // 还有人没揭晓，在底部添加新提示
+          const newHint = document.createElement('div');
+          newHint.className = 'hint-text';
+          newHint.innerHTML = `还剩 <span class="remaining-count">${remaining}</span> 人未揭晓`;
+          resultPanel.appendChild(newHint);
+
+          revealBtn.textContent = `🎯 揭晓第${revealedCount + 1}名`;
+        } else {
+          // 全部揭晓完毕
+          const doneHint = document.createElement('div');
+          doneHint.className = 'hint-text';
+          doneHint.innerHTML = '🎉 排名已全部揭晓！';
+          doneHint.style.color = '#34c759';
+          doneHint.style.fontWeight = '600';
+          resultPanel.appendChild(doneHint);
+
+          revealBtn.textContent = '✅ 已完成';
+          revealBtn.disabled = true;
+          revealBtn.style.opacity = '0.6';
+        }
+      }
+
+      // 事件绑定
+      revealBtn.addEventListener('click', revealNext);
+
+      resetBtn.addEventListener('click', function() {
+        initGame();
+        // 重新聚焦按钮感
+        revealBtn.style.transform = 'scale(1)';
+        setTimeout(() => {
+          revealBtn.style.transform = '';
+        }, 50);
+      });
+
+      // 首次加载时初始化
+      initGame();
+    })();
+  </script>
+</body>
+</html>
